@@ -11,6 +11,7 @@ export class GestureSwitcherController {
         this._settings = settings;
         this._stageCaptureId = 0;
         this._popup = null;
+        this._suppressGesture = false;
 
         this._sessionActive = false;
         this._popupVisible = false;
@@ -51,6 +52,7 @@ export class GestureSwitcherController {
 
         this._cancelSession();
         this._fourFingerActive = false;
+        this._suppressGesture = false;
     }
 
     _loadSettings() {
@@ -69,6 +71,34 @@ export class GestureSwitcherController {
     }
 
     _onCapturedEvent(_actor, event) {
+        try {
+            // After a failure, consume the rest of this gesture. An exception
+            // escaping a Clutter event signal is marshalled as false
+            // (EVENT_PROPAGATE), which would let GNOME's own 3-finger swipe
+            // tracker run the default overview action on the same gesture.
+            if (this._suppressGesture && event.type() === Clutter.EventType.TOUCHPAD_SWIPE) {
+                if (event.get_gesture_phase() === Clutter.TouchpadGesturePhase.BEGIN) {
+                    this._suppressGesture = false;
+                    return this._beginSession();
+                }
+                return Clutter.EVENT_STOP;
+            }
+
+            return this._dispatchTouchpadEvent(event);
+        } catch (error) {
+            console.error('[gnome-trackpad-gestures] gesture handling failed:', error);
+            this._suppressGesture = true;
+            try {
+                this._endCommon();
+            } catch (_cleanupError) {
+                // Keep the original failure as the actionable log entry.
+            }
+            this._fourFingerActive = false;
+            return Clutter.EVENT_STOP;
+        }
+    }
+
+    _dispatchTouchpadEvent(event) {
         if (event.type() !== Clutter.EventType.TOUCHPAD_SWIPE)
             return Clutter.EVENT_PROPAGATE;
 
