@@ -4,6 +4,18 @@ import Shell from 'gi://Shell';
 import Pango from 'gi://Pango';
 
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {PACKAGE_VERSION} from 'resource:///org/gnome/shell/misc/config.js';
+
+const SHELL_VERSION = Number.parseInt(PACKAGE_VERSION, 10);
+
+// St widgets lost the `vertical` property in GNOME Shell 51 (deprecated in 48).
+// `orientation` only exists on 48+, so keep both paths for the declared 45-52 range.
+// https://gjs.guide/extensions/upgrading/gnome-shell-51.html#st-widgets-orientation
+function boxOrientation(vertical) {
+    return SHELL_VERSION >= 48
+        ? {orientation: vertical ? Clutter.Orientation.VERTICAL : Clutter.Orientation.HORIZONTAL}
+        : {vertical};
+}
 
 export class PreviewSwitcherPopup {
     constructor(settings) {
@@ -33,7 +45,7 @@ export class PreviewSwitcherPopup {
         this._selectedIndex = selectedIndex;
         this._container = new St.BoxLayout({
             style_class: 'preview-switcher-popup',
-            vertical: false,
+            ...boxOrientation(false),
             reactive: false,
             can_focus: false,
             track_hover: false,
@@ -70,7 +82,9 @@ export class PreviewSwitcherPopup {
         if (!this._container)
             return;
 
-        Main.layoutManager.removeChrome(this._container);
+        // open() can fail before addTopChrome(), so the actor may have no parent yet.
+        if (this._container.get_parent())
+            Main.layoutManager.removeChrome(this._container);
         this._container.destroy();
         this._container = null;
         this._items = [];
@@ -110,7 +124,7 @@ export class PreviewSwitcherPopup {
 
         const root = new St.BoxLayout({
             style_class: 'preview-switcher-item',
-            vertical: true,
+            ...boxOrientation(true),
             width: size.width,
             x_expand: false,
         });
@@ -156,7 +170,7 @@ export class PreviewSwitcherPopup {
 
         const fallback = new St.BoxLayout({
             style_class: 'preview-switcher-fallback',
-            vertical: true,
+            ...boxOrientation(true),
             x_align: Clutter.ActorAlign.CENTER,
             y_align: Clutter.ActorAlign.CENTER,
         });
