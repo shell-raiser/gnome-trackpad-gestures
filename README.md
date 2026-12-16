@@ -27,7 +27,7 @@ GNOME Shell extension prototype focused on touchpad window switching.
 ## Install locally
 
 ```bash
-UUID="gnome-trackpad-gestures@example.com"
+UUID="gnome-trackpad-gestures@shell-raiser.github.io"
 DEST="$HOME/.local/share/gnome-shell/extensions/$UUID"
 cp -r extension.js prefs.js metadata.json stylesheet.css src schemas "$DEST"/
 glib-compile-schemas "$DEST/schemas"   # safe to run even though gschemas.compiled is bundled
